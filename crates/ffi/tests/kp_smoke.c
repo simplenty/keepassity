@@ -209,7 +209,7 @@ int main(int argc, char** argv) {
           "kp_sync_decide");
     kp_string_free(decision);
     check(kp_sync_mark_dirty(handle) == 0, "kp_sync_mark_dirty");
-    check(kp_sync_commit(handle, "v2", "sha256") == 0, "kp_sync_commit");
+    check(kp_sync_commit(handle, "v2", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef") == 0, "kp_sync_commit");
 
     char* merged = NULL;
     size_t merged_len = 0;

@@ -8,6 +8,11 @@ multiple-versions = "warn"
 
 [advisories]
 yanked = "warn"
+# RUSTSEC-2026-0543: chrono is unmaintained (issued 2026-11-17, no patched version).
+# chrono 0.4.45 comes in through keepass 0.17.0, which has no maintained release that
+# drops it yet. The advisory is informational, not a vulnerability, so it is ignored
+# with this note until the dependency graph changes.
+ignore = ["RUSTSEC-2026-0543"]
 
 [sources]
 unknown-registry = "deny"
