@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Keepassity.Mock;
+namespace Keepassity.Core;
 
 /// <summary>Stores WebDAV passwords encrypted with DPAPI for the current user.</summary>
 public sealed class CredentialStore
@@ -12,7 +12,7 @@ public sealed class CredentialStore
 
     public CredentialStore()
     {
-        _directory = Path.Combine(AppDataPaths.Root, "credentials");
+        _directory = Path.Combine(ApplicationPaths.Root, "credentials");
         try
         {
             Directory.CreateDirectory(_directory);
@@ -34,7 +34,7 @@ public sealed class CredentialStore
         }
         byte[] plain = Encoding.UTF8.GetBytes(password);
         byte[] encrypted = Protect(plain);
-        File.WriteAllBytes(PathFor(url, username), encrypted);
+        AtomicFile.Write(PathFor(url, username), encrypted);
     }
 
     public string? LoadPassword(string url, string username)
@@ -44,13 +44,41 @@ public sealed class CredentialStore
             return null;
         }
         string path = PathFor(url, username);
-        if (!File.Exists(path))
+        try
         {
+            if (!File.Exists(path))
+            {
+                return null;
+            }
+            byte[] encrypted = File.ReadAllBytes(path);
+            byte[] plain = Unprotect(encrypted);
+            return Encoding.UTF8.GetString(plain);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException
+                                       or UnauthorizedAccessException
+                                       or System.Security.Cryptography.CryptographicException)
+        {
+            // A credential blob encrypted for another user/machine, or a
+            // truncated file, must not break the settings/sync UI. Keep the
+            // bytes for diagnosis and behave as if no password were stored.
+            PreserveCorrupt(path);
+            AppLog.Warn($"stored WebDAV credential could not be read: {ex.Message}");
             return null;
         }
-        byte[] encrypted = File.ReadAllBytes(path);
-        byte[] plain = Unprotect(encrypted);
-        return Encoding.UTF8.GetString(plain);
+    }
+
+    private static void PreserveCorrupt(string path)
+    {
+        try
+        {
+            string backup = path + ".corrupt-" + DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            File.Move(path, backup, overwrite: false);
+        }
+        catch
+        {
+            // Leave the file in place if it cannot be moved; Load still returns
+            // null and the user can clear the credential explicitly.
+        }
     }
 
     /// <summary>

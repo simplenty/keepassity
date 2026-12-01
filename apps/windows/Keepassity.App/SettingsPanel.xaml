@@ -1,0 +1,155 @@
+<UserControl
+    x:Class="Keepassity.App.SettingsPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="using:Keepassity.App"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+    <!-- Application-wide preferences: every switch here is stored as soon as it
+         is flipped, which the section notes and the page hint say out loud. The
+         settings page owns the column width, so the panel just fills it. -->
+    <StackPanel Spacing="8" HorizontalAlignment="Stretch">
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock loc:LocMarkup.Text="Appearance" Style="{StaticResource SettingsSection}" />
+            <TextBlock Grid.Column="1" loc:LocMarkup.Text="Applies immediately"
+                       Style="{StaticResource SettingsSectionNote}" />
+        </Grid>
+        <Border Style="{StaticResource SettingsCard}">
+            <StackPanel>
+                <Grid Margin="0,12" ColumnSpacing="24">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="0">
+                        <TextBlock loc:LocMarkup.Text="Theme" Style="{StaticResource SettingsRowTitle}" />
+                        <TextBlock loc:LocMarkup.Text="Follow Windows or pin a theme."
+                                   Style="{StaticResource SettingsRowDescription}" />
+                    </StackPanel>
+                    <ComboBox x:Name="ThemeCombo" Grid.Column="1" MinWidth="180"
+                              VerticalAlignment="Center"
+                              SelectionChanged="ThemeCombo_SelectionChanged" />
+                </Grid>
+                <Border Style="{StaticResource SettingsDivider}" />
+                <Grid Margin="0,12" ColumnSpacing="24">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="0">
+                        <TextBlock loc:LocMarkup.Text="Language" Style="{StaticResource SettingsRowTitle}" />
+                        <TextBlock loc:LocMarkup.Text="Takes effect immediately."
+                                   Style="{StaticResource SettingsRowDescription}" />
+                    </StackPanel>
+                    <ComboBox x:Name="LanguageCombo" Grid.Column="1" MinWidth="180"
+                              VerticalAlignment="Center"
+                              AutomationProperties.AutomationId="SettingsLanguageCombo"
+                              SelectionChanged="LanguageCombo_SelectionChanged" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Security: locking and the clipboard, with the one sentence that
+             explains what locking does. -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock loc:LocMarkup.Text="Security" Style="{StaticResource SettingsSection}" />
+            <TextBlock Grid.Column="1" loc:LocMarkup.Text="Applies immediately"
+                       Style="{StaticResource SettingsSectionNote}" />
+        </Grid>
+        <Border Style="{StaticResource SettingsCard}">
+            <StackPanel>
+                <TextBlock loc:LocMarkup.Text="Locking hides secrets and clears the clipboard; you will need the master password again."
+                           Style="{StaticResource SettingsRowDescription}" Margin="0,12,0,12" />
+                <Border Style="{StaticResource SettingsDivider}" />
+                <Grid Margin="0,12" ColumnSpacing="24">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="0">
+                        <TextBlock loc:LocMarkup.Text="Clear copied secrets after 30 seconds"
+                                   Style="{StaticResource SettingsRowTitle}" />
+                        <TextBlock loc:LocMarkup.Text="Passwords and codes disappear from the clipboard."
+                                   Style="{StaticResource SettingsRowDescription}" />
+                    </StackPanel>
+                    <!-- MinWidth="0": the framework default is 154 px wide and
+                         left-aligns its content, which leaves a blank strip on the
+                         right and breaks the row's right edge against the
+                         ComboBox/NumberBox rows. HorizontalContentAlignment=Right
+                         puts the On/Off text on that same right edge too. -->
+                    <ToggleSwitch x:Name="ClipboardToggle" Grid.Column="1" HorizontalContentAlignment="Right"
+                                  MinWidth="0"
+                                  VerticalAlignment="Center"
+                                  IsOn="{x:Bind ViewModel.ClearClipboardAfter30Seconds, Mode=TwoWay}" />
+                </Grid>
+                <Border Style="{StaticResource SettingsDivider}" />
+                <Grid Margin="0,12" ColumnSpacing="24">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="0">
+                        <TextBlock loc:LocMarkup.Text="Lock the vault after inactivity"
+                                   Style="{StaticResource SettingsRowTitle}" />
+                        <TextBlock loc:LocMarkup.Text="The master password is required again."
+                                   Style="{StaticResource SettingsRowDescription}" />
+                    </StackPanel>
+                    <ToggleSwitch x:Name="AutoLockToggle" Grid.Column="1" HorizontalContentAlignment="Right"
+                                  MinWidth="0"
+                                  VerticalAlignment="Center"
+                                  IsOn="{x:Bind ViewModel.AutoLockEnabled, Mode=TwoWay}" />
+                </Grid>
+                <Border Style="{StaticResource SettingsDivider}" />
+                <Grid Margin="0,12" ColumnSpacing="24">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock loc:LocMarkup.Text="Inactivity minutes before lock"
+                               Style="{StaticResource SettingsRowTitle}" />
+                    <NumberBox x:Name="AutoLockMinutesBox" Grid.Column="1" MinWidth="140"
+                               VerticalAlignment="Center"
+                               Minimum="1" Maximum="240"
+                               SpinButtonPlacementMode="Inline"
+                               IsEnabled="{x:Bind ViewModel.AutoLockEnabled, Mode=OneWay}"
+                               Value="{x:Bind ViewModel.AutoLockMinutes, Mode=TwoWay}" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock loc:LocMarkup.Text="Startup" Style="{StaticResource SettingsSection}" />
+            <TextBlock Grid.Column="1" loc:LocMarkup.Text="Applies immediately"
+                       Style="{StaticResource SettingsSectionNote}" />
+        </Grid>
+        <Border Style="{StaticResource SettingsCard}">
+            <Grid Margin="0,12" ColumnSpacing="24">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock loc:LocMarkup.Text="Start minimized to the notification area"
+                           Style="{StaticResource SettingsRowTitle}" />
+                <ToggleSwitch x:Name="StartMinimizedToggle" Grid.Column="1" HorizontalContentAlignment="Right"
+                              MinWidth="0"
+                              VerticalAlignment="Center"
+                              IsOn="{x:Bind ViewModel.StartMinimized, Mode=TwoWay}" />
+            </Grid>
+        </Border>
+
+    </StackPanel>
+</UserControl>

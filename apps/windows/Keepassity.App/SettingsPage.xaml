@@ -1,0 +1,99 @@
+<UserControl
+    x:Class="Keepassity.App.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="using:Keepassity.App"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+    <UserControl.Resources>
+        <!-- The scope tabs are one column with the cards: the PivotItem default
+             margin would add a second 12 px inset, so the column's own padding
+             (32 left / 20 right) is the only inset. The header item keeps its
+             12 px padding, which puts the tab text on the same line as the
+             page title and the cards. -->
+        <Thickness x:Key="PivotItemMargin">0</Thickness>
+    </UserControl.Resources>
+    <!-- Same frame as the workspace: the same rounded top-left corner, the same
+         background and the same light hairline, so switching between the two
+         places does not move the edge. -->
+    <Border CornerRadius="8,0,0,0"
+            Background="{ThemeResource LayerFillColorDefaultBrush}"
+            BorderBrush="{ThemeResource HairlineBrush}"
+            BorderThickness="1,1,0,0">
+        <!-- One centred column owns the page. It carries the same 32 px right
+             page padding as the workspace panes (EntryColumn/DetailPane): the
+             scroll viewer's right edge, and therefore its overlay scroll bar, is
+             inset from the page edge by that padding instead of sticking to the
+             window edge (same x as the workspace DetailPane scroll bar). -->
+        <Grid MaxWidth="932" HorizontalAlignment="Stretch">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- The page header is fixed: it describes the whole page (how saving
+                 works) and never changes with the selected scope. It stays left
+                 aligned at the column's 32 px edge, like the cards below. -->
+            <StackPanel Grid.Row="0" Margin="32,16,32,0" Spacing="1">
+                <TextBlock loc:LocMarkup.Text="Settings" FontSize="18" FontWeight="SemiBold" />
+                <TextBlock loc:LocMarkup.Text="Changes are saved as you make them unless a section says otherwise."
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+            </StackPanel>
+
+            <!-- Two owners of a setting, general first: the application (every
+                 database) and the open database (only this file). Each tab keeps
+                 its own scroll position. The Pivot is offset by 20 px inside the
+                 column so that its header item's own 12 px padding lands the tab
+                 text on the same 32 px line as the title and the cards. -->
+            <Pivot x:Name="ScopePivot"
+                   Grid.Row="1"
+                   Margin="20,6,32,24"
+                   SelectionChanged="ScopePivot_SelectionChanged">
+                <PivotItem x:Name="ApplicationPivotItem"
+                           loc:LocMarkup.Name="Application settings">
+                    <PivotItem.Header>
+                        <TextBlock loc:LocMarkup.Text="Application settings"
+                                   FontSize="14"
+                                   FontWeight="SemiBold" />
+                    </PivotItem.Header>
+                    <!-- The cards keep a 12 px right inset inside the scroll
+                         viewer (the workspace DetailPane keeps 8): with the
+                         32 px page padding above, the overlay scroll bar sits
+                         just outside the card border, the same relationship as
+                         the entry list's bar to its rows, and stays clear of
+                         the card instead of overlapping it. -->
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="12,4,12,28">
+                            <Grid x:Name="ApplicationHost" />
+
+                            <!-- About is not a setting and applies to the app, so
+                                 it closes the application tab instead of sitting
+                                 among the database cards. -->
+                            <TextBlock loc:LocMarkup.Text="About"
+                                       Style="{StaticResource SettingsGroup}" />
+                            <Grid x:Name="AboutHost" Margin="0,10,0,0" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </PivotItem>
+                <PivotItem x:Name="DatabasePivotItem"
+                           loc:LocMarkup.Name="Database settings">
+                    <PivotItem.Header>
+                        <TextBlock loc:LocMarkup.Text="Database settings"
+                                   FontSize="14"
+                                   FontWeight="SemiBold" />
+                    </PivotItem.Header>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="12,4,12,28">
+                            <Grid x:Name="DatabaseHost" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </PivotItem>
+            </Pivot>
+        </Grid>
+    </Border>
+</UserControl>

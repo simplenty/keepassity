@@ -5,6 +5,7 @@
 //! `--password-env`, or `KEEPASSITY_PASSWORD`) and print JSON unless stated.
 //! Exit codes: 0 ok, 2 usage, 3 authentication/key, 4 file IO, 5 KDBX format.
 
+mod kdf;
 mod rewrite;
 mod verify;
 
@@ -38,6 +39,7 @@ fn main() {
         "list" => finish(run_list(&args)),
         "totp" => finish(run_totp(&args)),
         "rewrite" => finish(read_password(&args).and_then(|pw| rewrite::run(&args, &pw))),
+        "kdf" => finish(read_password(&args).and_then(|pw| kdf::run(&args, &pw))),
         "verify" => finish(read_password(&args).and_then(|pw| verify::run(&args, &pw))),
         "export-model" => finish(run_export_model(&args)),
         "sync" => finish(run_sync(&args)),
@@ -56,6 +58,8 @@ fn usage() -> &'static str {
              totp <file> --entry TITLE|UUID [--at UNIX]\n\
              export-model <file> [--sha256]\n\
      write:  rewrite <in> <out> [--change-title] [--title-suffix S] [--overwrite] [--emit-title-change]\n\
+             kdf <file>   (inspect the encryption parameters)\n\
+             kdf <in> --out <out> [--set SPEC | --from-backup FILE] [--overwrite]\n\
              verify <original> <modified> [--expect-title-old OLD --expect-title-new NEW]\n\
      sync:   sync <local> <remote>   (local compare; network sync arrives in M4)\n\
      global: --json-errors\n\
