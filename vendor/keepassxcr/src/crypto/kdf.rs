@@ -68,7 +68,7 @@ impl KdfType {
 }
 
 /// Key derivation configuration.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum KdfConfig {
     /// AES-KDF configuration.
     Aes {
@@ -164,21 +164,19 @@ impl KdfConfig {
     }
 
     /// Build a default Argon2id configuration.
+    ///
+    /// Interoperable baseline (2026-11-15, ADR-0031): 64 MiB / I=3 / P=2 is the
+    /// KeePassXC default order of magnitude, so a database created here opens on
+    /// desktop and mobile clients alike. The stronger 128 MiB / I=6 / P=4 set is
+    /// an explicit, desktop-only choice; it is not the default because a
+    /// database is shared across devices and the weakest client decides.
     pub fn default_argon2id() -> Self {
-        // keepassity calibration (2026-11-09, M5-03): the requirements ask for
-        // roughly 0.5-1 s of KDF work on the target machine. Measured on the
-        // reference machine (i7-13700H) with the real reader, 64 MiB / I=3 / P=2
-        // opened in ~0.32 s while 128 MiB / I=6 / P=4 opened in ~0.71 s (two
-        // runs each), so the stronger parameters are the default for new
-        // databases. Existing databases keep the parameters in their header;
-        // only files written by this backend start from these values. Method
-        // and numbers: workshop/docs/verify/perf-2026-11-09.md.
         Self::Argon2 {
             kind: KdfType::Argon2id,
             salt: vec![0u8; 32],
-            iterations: 6,
-            memory_kib: 128 * 1024,
-            parallelism: 4,
+            iterations: 3,
+            memory_kib: 64 * 1024,
+            parallelism: 2,
             version: 0x13,
         }
     }

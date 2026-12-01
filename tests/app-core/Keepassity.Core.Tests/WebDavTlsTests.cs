@@ -7,7 +7,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
-using Keepassity.Mock;
+using Keepassity.Core;
 
 namespace Keepassity.CoreTests;
 
@@ -258,7 +258,7 @@ internal static class WebDavTlsTests
         {
             try
             {
-                return new X509Certificate2(pfx, "keepassity", flags);
+                return X509CertificateLoader.LoadPkcs12(pfx, "keepassity", flags);
             }
             catch (CryptographicException)
             {

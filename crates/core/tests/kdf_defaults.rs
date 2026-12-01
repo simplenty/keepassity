@@ -1,28 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Locks the Argon2id parameters used for databases this backend creates.
 //!
-//! They are calibrated, not arbitrary: the v1.0 requirement asks for roughly
-//! 0.5-1 s of KDF work per unlock on the reference machine. Measured with the
-//! real reader (crates/core/tests/perf_paths_500.rs), 64 MiB / I=3 / P=2
-//! unlocked in ~0.32 s and 128 MiB / I=6 / P=4 in ~0.71 s, so the latter is the
-//! default for files written by this backend (see `docs/compatibility.md` for
-//! the user-facing write-format statement).
+//! They are the interoperable baseline, not a calibration of this machine: a
+//! database is shared across devices and the weakest client decides, so a new
+//! file starts at 64 MiB / I=3 / P=2, the KeePassXC default order of magnitude.
+//! Mobile clients (iOS AutoFill extensions in particular) have far less memory
+//! than a desktop, and a database that cannot be opened on the phone is not
+//! protected, it is broken. The stronger 128 MiB / 6 / 4 set remains available
+//! as an explicit desktop-only choice (ADR-0031).
 //!
-//! Existing databases keep the parameters recorded in their own header, so this
-//! only affects new databases. If the default moves, this test and the
-//! performance report must move together.
+//! Existing databases keep the parameters recorded in their own header; changing
+//! them is an explicit user action, never a side effect of saving
+//! (`crates/core/tests/kdf_edit.rs` pins that).
 //!
 //! `default_argon2id` is the single source of truth in the vendored format
 //! crate; this test pins the values the product depends on so an accidental
-//! vendor sync cannot silently weaken new vaults.
+//! vendor sync cannot silently move them.
 
 use keepassxcr::crypto::{KdfConfig, KdfType};
 
 /// A new database written through the product write path must carry the
-/// calibrated parameters in its header (the header is what other KeePass
-/// clients read), and that header must equal the backend default.
+/// baseline parameters in its header (the header is what other KeePass clients
+/// read), and that header must equal the backend default.
 #[test]
-fn new_database_header_uses_the_calibrated_argon2id_parameters() {
+fn new_database_header_uses_the_interoperable_argon2id_parameters() {
     let bytes =
         keepassity_core::kdbx::writer::create_empty("kdf-defaults-test", "kdf-defaults-test")
             .expect("create a new database");
@@ -54,17 +55,47 @@ fn new_database_header_uses_the_calibrated_argon2id_parameters() {
             assert_eq!(kind, default_kind);
             assert_eq!(
                 memory_kib,
-                128 * 1024,
-                "128 MiB: requirement lower bound is 64 MiB, 128 MiB measured at ~0.71 s"
+                64 * 1024,
+                "64 MiB: the level mobile clients open, matching KeePassXC"
             );
             assert_eq!(memory_kib, default_memory);
-            assert_eq!(iterations, 6, "I=6 measured inside the 0.5-1 s window");
+            assert_eq!(iterations, 3, "I=3 keeps the unlock cost modest");
             assert_eq!(iterations, default_iterations);
-            assert_eq!(parallelism, 4, "P=4 per REQUIREMENTS section 6.7");
+            assert_eq!(parallelism, 2, "P=2 matches the 64 MiB KeePassXC profile");
             assert_eq!(parallelism, default_parallelism);
             assert_eq!(version, 0x13, "Argon2 version 1.3 (0x13)");
             assert_eq!(version, default_version);
         }
         (written, default) => panic!("expected Argon2id headers, got {written:?} / {default:?}"),
     }
+}
+
+/// The presets the UI offers are the same values the core writes.
+#[test]
+fn presets_match_their_names_and_stay_inside_the_reader_limits() {
+    use keepassity_core::model::{KdfPreset, KdfSettings};
+
+    for preset in KdfPreset::ALL {
+        preset
+            .settings()
+            .validate()
+            .unwrap_or_else(|error| panic!("{preset:?} is not valid: {error}"));
+    }
+
+    assert_eq!(
+        KdfPreset::KeepassClassic.settings(),
+        KdfSettings::Aes { rounds: 600_000 }
+    );
+    assert_eq!(
+        KdfPreset::KeepassXc.settings(),
+        KdfSettings::Argon2 {
+            kind: keepassity_core::model::Argon2Kind::Id,
+            iterations: 3,
+            memory_kib: 64 * 1024,
+            parallelism: 2,
+            version: 0x13,
+        }
+    );
+    assert!(KdfPreset::KeepassXc.settings().is_mobile_safe());
+    assert!(!KdfPreset::Desktop.settings().is_mobile_safe());
 }

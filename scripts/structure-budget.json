@@ -1,0 +1,39 @@
+{
+  "stage": "P8",
+  "adr": "0036",
+  "note": "Line budgets are frozen at the 2026-11-17 baseline and may only move down (ratchet). Production code is capped at 400 lines per C# file and 550 per Rust file; three single-function C# files are explicitly allowlisted because splitting them would mean editing behaviour rather than moving code. Test files are not capped by this guard: they are linear check lists, so the concentration cap is what keeps any single one of them from dominating the tree.",
+  "mainFile": {
+    "path": "apps/windows/Keepassity.App/MainWindow.xaml.cs",
+    "maxLines": 87
+  },
+  "production": {
+    "roots": ["apps/windows", "crates"],
+    "minLines": 300,
+    "excludeMainFile": true,
+    "csharpMaxLines": 400,
+    "allowlist": [
+      "apps/windows/Keepassity.App/MainWindow.LegacyProfile.cs",
+      "apps/windows/Keepassity.App/MainWindow.NewDatabase.cs",
+      "apps/windows/Keepassity.App/AppSelfTest.cs"
+    ],
+    "allowlistNote": "LegacyProfile is one ADR-0034 migration function that M7-08 deletes; NewDatabase and AppSelfTest each wrap one long linear routine (a create-database flow and a self-test script) whose split would change behaviour, not layout.",
+    "rustMaxLines": 550,
+    "rustSourceRoots": ["crates/core/src", "crates/ffi/src", "crates/cli/src"],
+    "maxFfiStdFsLines": 3
+  },
+  "maxConcentrationPercent": 2,
+  "countedRoots": ["apps", "tests", "tools", "crates"],
+  "excludedDirNames": ["bin", "obj", "target", "vendor", "node_modules", "out", ".git"],
+  "excludedFilePatterns": ["*.g.cs", "*.g.i.cs", "*.Designer.cs"],
+  "asyncVoid": {
+    "max": 24,
+    "handlerPattern": "^[A-Za-z][A-Za-z0-9]*_\\w+$",
+    "allowlist": ["RefreshEntries"],
+    "allowlistNote": "RefreshEntries is a plain private method, not an event handler; recorded 2026-11-16 and to be converged in M7-13, not extended."
+  },
+  "viewModels": {
+    "projectDir": "apps/windows/Keepassity.ViewModels",
+    "forbiddenUsings": ["using Microsoft.UI", "using Windows.", "using WinRT", "using Microsoft.Windows"],
+    "forbiddenPackageTokens": ["WindowsAppSDK", "Microsoft.WinUI", "WinRT", "H.NotifyIcon"]
+  }
+}

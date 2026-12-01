@@ -4,7 +4,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Xml.Linq;
-using Keepassity.Mock;
+using Keepassity.Core;
 
 namespace Keepassity.CoreTests;
 
@@ -121,6 +121,12 @@ internal static class WebDavNonAsciiPathTests
             check("webdav PUT replaced the remote content",
                 server.ContentOf(DatabasePath).SequenceEqual(secondPayload));
 
+            // The upload verifies what the server stored before reporting success.
+            request = server.TakeRequest();
+            check("webdav upload reads back the stored size",
+                request.Method == "PROPFIND" && request.Target == DatabasePath,
+                request.Method + " " + request.Target);
+
             WebDavFileInfo? refreshed = client.GetMetadataAsync().GetAwaiter().GetResult();
             check("webdav metadata reflects the uploaded etag",
                 refreshed?.ETag == "\"etag-2\"", refreshed?.ETag ?? "null");
@@ -165,6 +171,7 @@ internal static class WebDavNonAsciiPathTests
                 request.Header("If-None-Match") ?? "(missing)");
             check("webdav create PUT stored the new remote file",
                 server.ContentOf(NewDatabasePath).SequenceEqual(firstPayload));
+            _ = server.TakeRequest();
 
             // A second unconditional create must not overwrite.
             bool createConflict = false;
@@ -247,6 +254,18 @@ internal sealed class WebDavMockServer : IDisposable
     }
 
     public int Port { get; }
+
+    /// <summary>Answer the next PUT with a 303 to a readable resource.</summary>
+    public bool RedirectUploads { get; set; }
+
+    /// <summary>Answer GET with a 302 to a readable resource.</summary>
+    public bool RedirectDownloads { get; set; }
+
+    /// <summary>Delay every response by this much; used by the timeout checks.</summary>
+    public TimeSpan ResponseDelay { get; set; } = TimeSpan.Zero;
+
+    /// <summary>When set, PUT stores only this many bytes but still answers 2xx.</summary>
+    public int? StoreTruncatedTo { get; set; }
 
     public int PendingRequests
     {
@@ -339,6 +358,10 @@ internal sealed class WebDavMockServer : IDisposable
                 {
                     _requests.Enqueue(request);
                 }
+                if (ResponseDelay > TimeSpan.Zero)
+                {
+                    await Task.Delay(ResponseDelay).ConfigureAwait(false);
+                }
                 Response response = Handle(request);
                 await WriteResponseAsync(stream, response).ConfigureAwait(false);
             }
@@ -411,7 +434,8 @@ internal sealed class WebDavMockServer : IDisposable
     }
 
     private sealed record Response(int Status, string Reason, byte[] Body,
-        string? ETag, DateTimeOffset? Modified, long? ContentLength = null);
+        string? ETag, DateTimeOffset? Modified, long? ContentLength = null,
+        string? Location = null);
 
     private Response Handle(WebDavRequest request)
     {
@@ -429,11 +453,23 @@ internal sealed class WebDavMockServer : IDisposable
                             headResource.Modified, headResource.Content.LongLength)
                         : NotFound();
                 case "GET":
+                    if (RedirectDownloads)
+                    {
+                        return new Response(302, "Found", Array.Empty<byte>(), null, null,
+                            Location: "/redirected-target");
+                    }
                     return _resources.TryGetValue(request.Target, out Resource? getResource)
                         ? new Response(200, "OK", getResource.Content, getResource.ETag,
                             getResource.Modified)
                         : NotFound();
                 case "PUT":
+                    if (RedirectUploads)
+                    {
+                        // A body-less GET of this target returns 200; a client
+                        // that follows 303 would report a fake upload success.
+                        return new Response(303, "See Other", Array.Empty<byte>(),
+                            null, null, Location: "/redirected-target");
+                    }
                     return Put(request);
                 default:
                     return new Response(405, "Method Not Allowed", Array.Empty<byte>(),
@@ -456,7 +492,13 @@ internal sealed class WebDavMockServer : IDisposable
             return new Response(412, "Precondition Failed", Array.Empty<byte>(), null, null);
         }
         string etag = $"\"etag-{++_etagCounter}\"";
-        _resources[request.Target] = new Resource(request.Body, etag, DateTimeOffset.UtcNow);
+        byte[] storedBody = request.Body;
+        if (StoreTruncatedTo is int limit && limit >= 0 && limit < storedBody.Length)
+        {
+            // Simulate a server/proxy that reports success but keeps fewer bytes.
+            storedBody = storedBody[..limit];
+        }
+        _resources[request.Target] = new Resource(storedBody, etag, DateTimeOffset.UtcNow);
         return new Response(exists ? 200 : 201, exists ? "OK" : "Created",
             Array.Empty<byte>(), etag, null);
     }
@@ -500,6 +542,10 @@ internal sealed class WebDavMockServer : IDisposable
             headers.Append("Last-Modified: ")
                 .Append(modified.ToUniversalTime().ToString("R", CultureInfo.InvariantCulture))
                 .Append("\r\n");
+        }
+        if (response.Location is not null)
+        {
+            headers.Append("Location: ").Append(response.Location).Append("\r\n");
         }
         headers.Append("Content-Type: application/octet-stream\r\n");
         headers.Append("Connection: close\r\n\r\n");

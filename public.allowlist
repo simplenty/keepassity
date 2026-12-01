@@ -36,8 +36,12 @@ scripts/publish-windows.ps1
 scripts/selftest.ps1
 scripts/verify-fixtures.ps1
 scripts/make-checksums.ps1
+scripts/verify-checksums.ps1
 scripts/test.ps1
+scripts/check-structure.ps1
+scripts/structure-budget.json
 scripts/build-installer.ps1
+scripts/verify-installer-runtime.ps1
 installer/**
 .github/workflows/release.yml
 .github/dependabot.yml

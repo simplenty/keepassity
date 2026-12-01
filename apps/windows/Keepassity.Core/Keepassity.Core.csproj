@@ -3,10 +3,20 @@
        future Linux shell): paths, settings, sync state, WebDAV, backups and
        diagnostics. No WinUI or other UI dependency belongs here. -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>Keepassity.Mock</RootNamespace>
+    <RootNamespace>Keepassity.Core</RootNamespace>
     <AssemblyName>Keepassity.Core</AssemblyName>
   </PropertyGroup>
+  <!-- UI language catalogs: <domain>.<language>.json, embedded so the shell can
+       switch languages at runtime without a PRI/resource-context reload. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Localization\*.zh-CN.json" WithCulture="false" />
+  </ItemGroup>
+  <!-- The headless tests exercise the filesystem fallbacks (for example the
+       replace path used on volumes without File.Replace) directly. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Keepassity.Core.Tests" />
+  </ItemGroup>
 </Project>
