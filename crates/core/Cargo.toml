@@ -14,7 +14,7 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 # keepass: established read path (MIT, whitelist). Used only for decryption
 # and the known model; core still performs no file IO.
-keepass = "=0.17.0"
+keepass = "=0.18.5"
 # sha2: raw-XML evidence hashes (whitelist).
 # sha2 0.10 pairs with hmac 0.12 (digest 0.10); used for hashes and HMAC.
 sha2 = "0.10.9"

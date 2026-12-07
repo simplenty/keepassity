@@ -8,7 +8,7 @@ license.workspace = true
 description = "CLI harness for CI, interop and acceptance checks. Not shipped with the app."
 
 [dependencies]
-keepass = "0.17.0"
+keepass = "0.18.5"
 # KDBX write backend selected by ADR-0002; library-only build (no CLI/YubiKey UX).
 keepassxcr = { path = "../../vendor/keepassxcr", default-features = false }
 keepassity-core = { path = "../core" }
